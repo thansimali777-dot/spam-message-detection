@@ -1,0 +1,565 @@
+{#<!DOCTYPE html>#}
+{#<html lang="en">#}
+{#<head>#}
+{#    <meta charset="UTF-8">#}
+{#    <title>Title</title>#}
+{#</head>#}
+{#<body>#}
+{#<h1>Spam Message Detection</h1>#}
+{#<form action="/myapp/spam_msg_post/" method="post">#}
+{#    <label>Message</label><br><br>#}
+{#    <textarea rows="20" cols="30" name="msg"></textarea>#}
+{#    <button type="submit">Submit</button>#}
+{#</form>#}
+{#</body>#}
+{#</html>#}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spam Message Detection — Payload Inspector</title>
+    <!-- Fraunces + Space Grotesk + IBM Plex Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-canvas: #F4F3EF;
+            --surface-card: #FFFFFF;
+            --surface-subtle: #ECEAE2;
+            --ink-primary: #161618;
+            --ink-secondary: #585752;
+            --ink-muted: #8A8880;
+            --accent-lime: #D4F542;
+            --accent-lime-hover: #C6EB24;
+            --border-hairline: #DEDCD3;
+            --focus-ring: rgba(22, 22, 24, 0.12);
+            --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-canvas);
+            color: var(--ink-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 1.5rem;
+            background-image: radial-gradient(#D5D2C8 1px, transparent 1px);
+            background-size: 24px 24px;
+            overflow-x: hidden;
+        }
+
+        .inspector-shell {
+            width: 100%;
+            max-width: 1040px;
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+
+        /* Staggered Entrance */
+        .reveal {
+            opacity: 0;
+            transform: translateY(20px) scale(0.985);
+            animation: cardReveal 0.75s var(--ease-spring) forwards;
+        }
+
+        .delay-1 { animation-delay: 0.05s; }
+        .delay-2 { animation-delay: 0.15s; }
+        .delay-3 { animation-delay: 0.25s; }
+
+        @keyframes cardReveal {
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        /* Top Navigation Bar */
+        .nav-bar {
+            background: var(--surface-card);
+            border: 1px solid var(--border-hairline);
+            border-radius: 20px;
+            padding: 1rem 1.6rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 8px 24px -10px rgba(22, 22, 24, 0.05);
+        }
+
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: var(--ink-primary);
+            background: var(--bg-canvas);
+            border: 1px solid var(--border-hairline);
+            padding: 8px 14px;
+            border-radius: 11px;
+            transition: all 0.25s var(--ease-spring);
+        }
+
+        .back-link:hover {
+            background: var(--ink-primary);
+            color: var(--surface-card);
+            border-color: var(--ink-primary);
+            transform: translateX(-2px);
+        }
+
+        .nav-meta {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.74rem;
+            color: var(--ink-secondary);
+        }
+
+        .live-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent-lime);
+            border: 1.5px solid var(--ink-primary);
+            animation: pulseDot 2s infinite;
+        }
+
+        @keyframes pulseDot {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.35); }
+        }
+
+        /* Bento Grid Split */
+        .bento-workspace {
+            display: grid;
+            grid-template-columns: 0.85fr 1.35fr;
+            gap: 1.25rem;
+        }
+
+        /* Left Telemetry / Info Panel */
+        .telemetry-panel {
+            background: var(--ink-primary);
+            color: var(--bg-canvas);
+            border-radius: 26px;
+            padding: 2.5rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 20px 40px -16px rgba(22, 22, 24, 0.24);
+        }
+
+        /* Kinetic Waveform Bars */
+        .equalizer-bars {
+            display: flex;
+            align-items: flex-end;
+            gap: 5px;
+            height: 28px;
+            margin-bottom: 1.75rem;
+        }
+
+        .eq-bar {
+            width: 4px;
+            background: var(--accent-lime);
+            border-radius: 99px;
+            animation: eqBounce 1.4s ease-in-out infinite;
+        }
+
+        .eq-bar:nth-child(1) { height: 12px; animation-delay: 0.0s; }
+        .eq-bar:nth-child(2) { height: 24px; animation-delay: 0.2s; }
+        .eq-bar:nth-child(3) { height: 16px; animation-delay: 0.4s; }
+        .eq-bar:nth-child(4) { height: 28px; animation-delay: 0.1s; }
+        .eq-bar:nth-child(5) { height: 14px; animation-delay: 0.3s; }
+
+        @keyframes eqBounce {
+            0%, 100% { transform: scaleY(0.45); opacity: 0.65; }
+            50% { transform: scaleY(1); opacity: 1; }
+        }
+
+        .eyebrow {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--accent-lime);
+            display: block;
+            margin-bottom: 0.6rem;
+        }
+
+        .telemetry-panel h1 {
+            font-family: 'Fraunces', serif;
+            font-weight: 400;
+            font-size: 2.35rem;
+            line-height: 1.08;
+            letter-spacing: -0.025em;
+            margin-bottom: 1rem;
+        }
+
+        .telemetry-panel h1 em {
+            font-style: italic;
+            color: var(--accent-lime);
+        }
+
+        .telemetry-desc {
+            font-size: 0.9rem;
+            line-height: 1.6;
+            color: rgba(244, 243, 239, 0.72);
+        }
+
+        /* Right Form Studio Panel */
+        .studio-panel {
+            background: var(--surface-card);
+            border: 1px solid var(--border-hairline);
+            border-radius: 26px;
+            padding: 2.5rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            box-shadow: 0 16px 36px -14px rgba(22, 22, 24, 0.06);
+        }
+
+        .studio-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .field-title {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.78rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--ink-primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .studio-tools {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .tool-chip {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.72rem;
+            font-weight: 500;
+            color: var(--ink-secondary);
+            background: var(--bg-canvas);
+            border: 1px solid var(--border-hairline);
+            padding: 5px 11px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .tool-chip:hover {
+            border-color: var(--ink-primary);
+            color: var(--ink-primary);
+            background: var(--surface-subtle);
+        }
+
+        /* Textarea Wrapper with Laser Scan Effect */
+        .textarea-wrapper {
+            position: relative;
+            border-radius: 18px;
+            overflow: hidden;
+        }
+
+        .scan-beam {
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, var(--accent-lime), var(--ink-primary), var(--accent-lime), transparent);
+            box-shadow: 0 0 16px var(--accent-lime);
+            top: 0;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .textarea-wrapper.scanning .scan-beam {
+            opacity: 1;
+            animation: laserSweep 0.75s ease-in-out infinite;
+        }
+
+        @keyframes laserSweep {
+            0% { top: 0%; }
+            50% { top: 98%; }
+            100% { top: 0%; }
+        }
+
+        .msg-textarea {
+            width: 100%;
+            min-height: 230px;
+            padding: 1.25rem;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1rem;
+            line-height: 1.6;
+            color: var(--ink-primary);
+            background-color: var(--bg-canvas);
+            border: 1.5px solid var(--border-hairline);
+            border-radius: 18px;
+            resize: vertical;
+            outline: none;
+            transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .msg-textarea::placeholder {
+            color: var(--ink-muted);
+        }
+
+        .msg-textarea:hover {
+            background-color: #EFECE4;
+        }
+
+        .msg-textarea:focus {
+            background-color: var(--surface-card);
+            border-color: var(--ink-primary);
+            box-shadow: 0 0 0 4px var(--focus-ring);
+        }
+
+        /* Live Telemetry Footer under Textarea */
+        .metrics-strip {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 0.75rem;
+            margin-bottom: 1.5rem;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.74rem;
+            color: var(--ink-muted);
+        }
+
+        /* Kinetic Tactile Submit Button */
+        .submit-btn {
+            width: 100%;
+            height: 56px;
+            background-color: var(--ink-primary);
+            color: var(--surface-card);
+            border: none;
+            border-radius: 15px;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 0.98rem;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.25s var(--ease-spring), box-shadow 0.25s ease;
+        }
+
+        .submit-btn::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-color: var(--accent-lime);
+            transform: translateY(102%);
+            transition: transform 0.35s var(--ease-spring);
+            z-index: 0;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 14px 28px -8px rgba(22, 22, 24, 0.28);
+        }
+
+        .submit-btn:hover::before {
+            transform: translateY(0);
+        }
+
+        .submit-btn:active {
+            transform: translateY(0) scale(0.985);
+        }
+
+        .submit-btn span,
+        .submit-btn svg {
+            position: relative;
+            z-index: 1;
+            transition: color 0.3s ease, transform 0.3s var(--ease-spring);
+        }
+
+        .submit-btn:hover span,
+        .submit-btn:hover svg {
+            color: var(--ink-primary);
+        }
+
+        .submit-btn:hover svg {
+            transform: translateX(4px);
+        }
+
+        @media (max-width: 840px) {
+            .bento-workspace {
+                grid-template-columns: 1fr;
+            }
+            .telemetry-panel,
+            .studio-panel {
+                padding: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <main class="inspector-shell">
+        <!-- Top Navigation Strip -->
+        <nav class="nav-bar reveal delay-1">
+            <a href="javascript:history.back()" class="back-link">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                    <polyline points="12 19 5 12 12 5"></polyline>
+                </svg>
+                <span>Back</span>
+            </a>
+
+            <div class="nav-meta">
+                <span class="live-indicator"></span>
+                <span>CLASSIFIER // READY</span>
+            </div>
+        </nav>
+
+        <!-- Split Bento Workspace -->
+        <div class="bento-workspace">
+            <!-- Left Telemetry & Context Card -->
+            <aside class="telemetry-panel reveal delay-2">
+                <div>
+                    <div class="equalizer-bars" aria-hidden="true">
+                        <span class="eq-bar"></span>
+                        <span class="eq-bar"></span>
+                        <span class="eq-bar"></span>
+                        <span class="eq-bar"></span>
+                        <span class="eq-bar"></span>
+                    </div>
+
+                    <span class="eyebrow">Module 01 // Inspection</span>
+                    <h1>Spam <em>Message</em> Detection</h1>
+                    <p class="telemetry-desc">
+                        Paste any SMS, promotional alert, or suspicious text message to run automated spam classification.
+                    </p>
+                </div>
+            </aside>
+
+            <!-- Right Input Studio Card -->
+            <section class="studio-panel reveal delay-3">
+                <form action="/myapp/spam_msg_post/" method="post" id="spamForm">
+                    {% csrf_token %}
+
+                    <div class="studio-header">
+                        <label for="msgInput" class="field-title">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                            </svg>
+                            <span>Message</span>
+                        </label>
+
+                        <div class="studio-tools">
+                            <button type="button" class="tool-chip" id="sampleBtn">Insert Sample</button>
+                            <button type="button" class="tool-chip" id="clearBtn">Clear</button>
+                        </div>
+                    </div>
+
+                    <div class="textarea-wrapper" id="textareaWrapper">
+                        <div class="scan-beam"></div>
+                        <textarea
+                            id="msgInput"
+                            name="msg"
+                            class="msg-textarea"
+                            rows="10"
+                            placeholder="Paste or type the message content here for analysis..."
+                            required
+                        ></textarea>
+                    </div>
+
+                    <div class="metrics-strip">
+                        <span id="charCount">0 characters · 0 words</span>
+                        <span>UTF-8 TEXT PAYLOAD</span>
+                    </div>
+
+                    <button type="submit" class="submit-btn" id="submitBtn">
+                        <span>Submit</span>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                            <polyline points="12 5 19 12 12 19"></polyline>
+                        </svg>
+                    </button>
+                </form>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        const msgInput = document.getElementById('msgInput');
+        const charCount = document.getElementById('charCount');
+        const clearBtn = document.getElementById('clearBtn');
+        const sampleBtn = document.getElementById('sampleBtn');
+        const spamForm = document.getElementById('spamForm');
+        const textareaWrapper = document.getElementById('textareaWrapper');
+
+        function updateMetrics() {
+            const text = msgInput.value;
+            const chars = text.length;
+            const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+            charCount.textContent = `${chars} character${chars === 1 ? '' : 's'} · ${words} word${words === 1 ? '' : 's'}`;
+        }
+
+        msgInput.addEventListener('input', updateMetrics);
+
+        clearBtn.addEventListener('click', () => {
+            msgInput.value = '';
+            updateMetrics();
+            msgInput.focus();
+        });
+
+        sampleBtn.addEventListener('click', () => {
+            msgInput.value = "URGENT! You have won a $1,000 gift card. Click http://claim-prize-now.example.com and reply WIN within 10 minutes to claim your reward!";
+            updateMetrics();
+            msgInput.focus();
+        });
+
+        // Trigger laser scan animation on form submit
+        spamForm.addEventListener('submit', () => {
+            textareaWrapper.classList.add('scanning');
+        });
+    </script>
+</body>
+</html>

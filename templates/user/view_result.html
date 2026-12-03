@@ -1,0 +1,426 @@
+{#<!DOCTYPE html>#}
+{#<html lang="en">#}
+{#<head>#}
+{#    <meta charset="UTF-8">#}
+{#    <title>Title</title>#}
+{#</head>#}
+{#<body>#}
+{#<h1>View Result</h1>#}
+{#<table border="1">#}
+{#    <tr>#}
+{#        <th>Name</th>#}
+{#        <th>Message</th>#}
+{#        <th>Result</th>#}
+{#    </tr>#}
+{#    {% for i in data %}#}
+{#        <tr>#}
+{#        <td>{{ i.USER.name }}#}
+{#        <td>{{ i.msg }}</td>#}
+{#        <th>{{ i.result }}</th>#}
+{#        </tr>#}
+{#    {% endfor %}#}
+{#</table>#}
+{#<a href="/myapp/user_home/">Home Page</a>#}
+{#</body>#}
+{#</html>#}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>View Result — Scan History</title>
+    <!-- Fraunces + Space Grotesk + IBM Plex Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-canvas: #F4F3EF;
+            --surface-card: #FFFFFF;
+            --surface-subtle: #ECEAE2;
+            --ink-primary: #161618;
+            --ink-secondary: #585752;
+            --ink-muted: #8A8880;
+            --accent-lime: #D4F542;
+            --accent-lime-hover: #C6EB24;
+            --spam-bg: #FFE8E5;
+            --spam-ink: #B42318;
+            --safe-bg: #E6F8EC;
+            --safe-ink: #156D3B;
+            --border-hairline: #DEDCD3;
+            --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-canvas);
+            color: var(--ink-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2.25rem 1.5rem;
+            background-image: radial-gradient(#D5D2C8 1px, transparent 1px);
+            background-size: 24px 24px;
+            overflow-x: hidden;
+        }
+
+        .results-shell {
+            width: 100%;
+            max-width: 1040px;
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+
+        .reveal {
+            opacity: 0;
+            transform: translateY(18px) scale(0.988);
+            animation: cardReveal 0.75s var(--ease-spring) forwards;
+        }
+
+        .delay-1 { animation-delay: 0.05s; }
+        .delay-2 { animation-delay: 0.14s; }
+        .delay-3 { animation-delay: 0.22s; }
+
+        @keyframes cardReveal {
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        /* Top Bar */
+        .top-bar {
+            background: var(--surface-card);
+            border: 1px solid var(--border-hairline);
+            border-radius: 20px;
+            padding: 1rem 1.6rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 8px 24px -10px rgba(22, 22, 24, 0.05);
+        }
+
+        .home-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: var(--ink-primary);
+            background: var(--bg-canvas);
+            border: 1px solid var(--border-hairline);
+            padding: 8px 15px;
+            border-radius: 11px;
+            transition: all 0.25s var(--ease-spring);
+        }
+
+        .home-link:hover {
+            background: var(--ink-primary);
+            color: var(--surface-card);
+            border-color: var(--ink-primary);
+            transform: translateX(-2px);
+        }
+
+        .bar-tag {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.74rem;
+            color: var(--ink-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        /* Header Card */
+        .header-card {
+            background: var(--surface-card);
+            border: 1px solid var(--border-hairline);
+            border-radius: 26px;
+            padding: 2.15rem 2.5rem;
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 1.5rem;
+            box-shadow: 0 14px 32px -14px rgba(22, 22, 24, 0.06);
+        }
+
+        .eyebrow {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--ink-muted);
+            display: block;
+            margin-bottom: 0.5rem;
+        }
+
+        .header-card h1 {
+            font-family: 'Fraunces', serif;
+            font-weight: 400;
+            font-size: clamp(2rem, 3.8vw, 2.85rem);
+            line-height: 1.08;
+            letter-spacing: -0.025em;
+        }
+
+        .header-card h1 em {
+            font-style: italic;
+            background: linear-gradient(transparent 58%, var(--accent-lime) 58%);
+            padding: 0 4px;
+        }
+
+        .count-pill {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.76rem;
+            font-weight: 500;
+            background: var(--ink-primary);
+            color: var(--accent-lime);
+            padding: 8px 14px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        /* Table Bento Card */
+        .table-card {
+            background: var(--surface-card);
+            border: 1px solid var(--border-hairline);
+            border-radius: 26px;
+            overflow: hidden;
+            box-shadow: 0 18px 38px -16px rgba(22, 22, 24, 0.07);
+        }
+
+        .table-scroll {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        thead tr {
+            background: var(--ink-primary);
+            color: var(--bg-canvas);
+        }
+
+        th {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.74rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            padding: 1.1rem 1.5rem;
+            white-space: nowrap;
+        }
+
+        tbody tr {
+            border-bottom: 1px solid var(--border-hairline);
+            transition: background-color 0.2s ease, transform 0.25s var(--ease-spring);
+            opacity: 0;
+            animation: rowFadeIn 0.5s var(--ease-spring) forwards;
+        }
+
+        tbody tr:last-child {
+            border-bottom: none;
+        }
+
+        tbody tr:hover {
+            background-color: #FAF9F5;
+        }
+
+        @keyframes rowFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        td {
+            padding: 1.15rem 1.5rem;
+            vertical-align: top;
+            font-size: 0.94rem;
+            line-height: 1.55;
+        }
+
+        .user-cell {
+            font-weight: 600;
+            color: var(--ink-primary);
+            white-space: nowrap;
+        }
+
+        .msg-cell {
+            color: var(--ink-secondary);
+            max-width: 520px;
+            word-break: break-word;
+        }
+
+        .result-cell {
+            white-space: nowrap;
+        }
+
+        .result-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.76rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: var(--bg-canvas);
+            border: 1px solid var(--border-hairline);
+            color: var(--ink-primary);
+        }
+
+        .result-badge.is-spam {
+            background: var(--spam-bg);
+            border-color: #F8C4BE;
+            color: var(--spam-ink);
+        }
+
+        .result-badge.is-safe {
+            background: var(--safe-bg);
+            border-color: #BCE8CC;
+            color: var(--safe-ink);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3.5rem 2rem;
+            color: var(--ink-muted);
+            font-size: 0.95rem;
+        }
+
+        @media (max-width: 760px) {
+            .header-card {
+                flex-direction: column;
+                align-items: flex-start;
+                padding: 1.75rem;
+            }
+            th, td {
+                padding: 0.95rem 1.1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <main class="results-shell">
+        <nav class="top-bar reveal delay-1">
+            <a href="/myapp/user_home/" class="home-link">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                    <polyline points="12 19 5 12 12 5"></polyline>
+                </svg>
+                <span>Home Page</span>
+            </a>
+
+            <span class="bar-tag">Classification Log</span>
+        </nav>
+
+        <section class="header-card reveal delay-2">
+            <div>
+                <span class="eyebrow">History</span>
+                <h1>View <em>Result</em></h1>
+            </div>
+            <span class="count-pill" id="recordCount">{{ data|length }} Record{{ data|length|pluralize }}</span>
+        </section>
+
+        <section class="table-card reveal delay-3">
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Message</th>
+                            <th>Result</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resultBody">
+                        {% for i in data %}
+                        <tr>
+                            <td class="user-cell">{{ i.USER.name }}</td>
+                            <td class="msg-cell">{{ i.msg }}</td>
+                            <td class="result-cell">
+                                <span class="result-badge" data-result="{{ i.result|lower }}">{{ i.result }}</span>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="3" class="empty-state">No results available yet.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // Stagger row entrance delays and style spam vs. non-spam badges cleanly
+        document.querySelectorAll('#resultBody tr').forEach((row, idx) => {
+            row.style.animationDelay = `${Math.min(idx * 0.05, 0.5)}s`;
+        });
+
+        document.querySelectorAll('.result-badge').forEach((badge) => {
+            const val = (badge.dataset.result || '').trim();
+            if (!val) return;
+            if (val.includes('not spam') || val.includes('ham') || val.includes('legit') || val.includes('safe')) {
+                badge.classList.add('is-safe');
+            } else if (val.includes('spam') || val.includes('phish')) {
+                badge.classList.add('is-spam');
+            }
+        });
+    </script>
+</body>
+</html>
